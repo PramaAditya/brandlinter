@@ -151,7 +151,7 @@ Start free and upgrade individual layers whenever you want higher accuracy or th
 | **Optional Signals** | Apple App Store (`--apps`), Social (`--social`: X, YouTube, Reddit, Bluesky, LinkedIn) | — | — |
 
 With `BRANDLINTER_SERP_PROVIDER=auto` (default), `brandlinter` walks configured SERP backends in order and **automatically fails over** on error:
-`openserp` → `searxng` → `serper` → `brave` → `google-cse` → `exa` → `duckduckgo`.
+`exa` → `openserp` → `searxng` → `serper` → `brave` → `google-cse` → `duckduckgo`.
 
 - **Retry once, then fail over:** Transient failures (`HTTP 429/500/502/503/504`, timeouts, connection resets) retry once; the batch then advances to the next provider so later candidates skip the broken backend.
 - **Full provenance:** Every SERP answer reports `provider` plus `fallbackFrom` whenever a backup answered.

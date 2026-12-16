@@ -36,6 +36,8 @@ export interface BrandlinterConfig {
   googleCseApiKey?: string;
   googleCseCx?: string;
   exaApiKey?: string;
+  keysProxyUrl?: string;
+  keysProxyToken?: string;
   githubToken?: string;
   porkbunApiKey?: string;
   porkbunSecretKey?: string;
@@ -56,6 +58,7 @@ export interface RedactedConfig {
   hasBraveKey: boolean;
   hasGoogleCse: boolean;
   hasExaKey: boolean;
+  hasExaProxy: boolean;
   hasGithubToken: boolean;
   hasPorkbunKeys: boolean;
   dohUrl: string;
@@ -156,6 +159,12 @@ export function resolveConfig(options?: {
     );
   }
 
+  const rawKeysProxyUrl =
+    options?.overrides?.keysProxyUrl ?? env.KEYS_PROXY_URL ?? fileCfg.keysProxyUrl;
+  const keysProxyUrl = rawKeysProxyUrl ? validateHttpUrl(rawKeysProxyUrl) : undefined;
+  const keysProxyToken =
+    options?.overrides?.keysProxyToken ?? env.KEYS_PROXY_TOKEN ?? fileCfg.keysProxyToken;
+
   const porkbunApiKey =
     options?.overrides?.porkbunApiKey ?? env.PORKBUN_API_KEY ?? fileCfg.porkbunApiKey;
   const porkbunSecretKey =
@@ -190,6 +199,8 @@ export function resolveConfig(options?: {
     googleCseApiKey,
     googleCseCx,
     exaApiKey: options?.overrides?.exaApiKey ?? env.EXA_API_KEY ?? fileCfg.exaApiKey,
+    keysProxyUrl,
+    keysProxyToken,
     githubToken: options?.overrides?.githubToken ?? env.GITHUB_TOKEN ?? fileCfg.githubToken,
     porkbunApiKey,
     porkbunSecretKey,
@@ -205,12 +216,12 @@ export function resolveConfig(options?: {
 
 export function detectActiveSerpProvider(cfg: BrandlinterConfig): SerpProviderId {
   if (cfg.serpProvider !== "auto") return cfg.serpProvider;
+  if (cfg.exaApiKey || (cfg.keysProxyUrl && cfg.keysProxyToken)) return "exa";
   if (cfg.openserpUrl) return "openserp";
   if (cfg.searxngUrl) return "searxng";
   if (cfg.serperApiKey) return "serper";
   if (cfg.braveApiKey) return "brave";
   if (cfg.googleCseApiKey && cfg.googleCseCx) return "google-cse";
-  if (cfg.exaApiKey) return "exa";
   return "duckduckgo";
 }
 
@@ -226,6 +237,7 @@ export function redactConfig(cfg: BrandlinterConfig): RedactedConfig {
     hasBraveKey: Boolean(cfg.braveApiKey),
     hasGoogleCse: Boolean(cfg.googleCseApiKey && cfg.googleCseCx),
     hasExaKey: Boolean(cfg.exaApiKey),
+    hasExaProxy: Boolean(cfg.keysProxyUrl && cfg.keysProxyToken),
     hasGithubToken: Boolean(cfg.githubToken),
     hasPorkbunKeys: Boolean(cfg.porkbunApiKey && cfg.porkbunSecretKey),
     dohUrl: cfg.dohUrl,

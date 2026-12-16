@@ -47,7 +47,20 @@ describe("resolveSerpProviderChain", () => {
       cwd: "C:/definitely/no/such/dir",
     });
     const chain = resolveSerpProviderChain(cfg).map((p) => p.id);
-    expect(chain).toEqual(["openserp", "exa", "duckduckgo"]);
+    expect(chain).toEqual(["exa", "openserp", "duckduckgo"]);
+  });
+
+  it("treats KEYS_PROXY_URL + KEYS_PROXY_TOKEN as a configured exa provider", () => {
+    const cfg = resolveConfig({
+      env: {
+        OPENSERP_URL: "https://openserp.example.com",
+        KEYS_PROXY_URL: "https://keys.rekapancatama.com",
+        KEYS_PROXY_TOKEN: "proxy-token",
+      },
+      cwd: "C:/definitely/no/such/dir",
+    });
+    const chain = resolveSerpProviderChain(cfg).map((p) => p.id);
+    expect(chain).toEqual(["exa", "openserp", "duckduckgo"]);
   });
 
   it("keeps an explicit provider override strictly single (no silent failover)", () => {
@@ -175,13 +188,13 @@ describe("runSeoCheck failover integration", () => {
   it("switches the whole batch to the backup provider after a 502 storm", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
-      if (url.includes("/mega/search")) {
+      if (url.includes("api.exa.ai")) {
         return new Response("bad gateway", { status: 502 });
       }
-      if (url.includes("api.exa.ai")) {
+      if (url.includes("/mega/search")) {
         return new Response(
           JSON.stringify({
-            results: [{ title: "Some page", url: "https://example.com/some", text: "snippet" }],
+            results: [{ title: "Some page", url: "https://example.com/some", snippet: "snippet" }],
           }),
           { status: 200 }
         );
@@ -202,8 +215,8 @@ describe("runSeoCheck failover integration", () => {
 
     expect(out).toHaveLength(2);
     for (const item of out) {
-      expect(item.provider).toBe("exa");
-      expect(item.fallbackFrom).toBe("openserp");
+      expect(item.provider).toBe("openserp");
+      expect(item.fallbackFrom).toBe("exa");
       expect(item.error).toBeUndefined();
       expect(item.exactResults).toHaveLength(1);
     }

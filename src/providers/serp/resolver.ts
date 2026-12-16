@@ -12,12 +12,12 @@ type ConcreteProviderId = Exclude<SerpProviderId, "auto">;
 
 /** Preference order used when BRANDLINTER_SERP_PROVIDER is "auto". */
 const AUTO_ORDER: readonly ConcreteProviderId[] = [
+  "exa",
   "openserp",
   "searxng",
   "serper",
   "brave",
   "google-cse",
-  "exa",
 ];
 
 function isConfigured(cfg: BrandlinterConfig, id: ConcreteProviderId): boolean {
@@ -33,7 +33,7 @@ function isConfigured(cfg: BrandlinterConfig, id: ConcreteProviderId): boolean {
     case "google-cse":
       return Boolean(cfg.googleCseApiKey && cfg.googleCseCx);
     case "exa":
-      return Boolean(cfg.exaApiKey);
+      return Boolean(cfg.exaApiKey || (cfg.keysProxyUrl && cfg.keysProxyToken));
     case "duckduckgo":
       return true;
   }
@@ -59,8 +59,16 @@ function buildProvider(cfg: BrandlinterConfig, id: ConcreteProviderId): SerpProv
       }
       return createGoogleCseProvider(cfg.googleCseApiKey, cfg.googleCseCx);
     case "exa":
-      if (!cfg.exaApiKey) throw new Error("EXA_API_KEY is required for exa provider");
-      return createExaProvider(cfg.exaApiKey);
+      if (!cfg.exaApiKey && !(cfg.keysProxyUrl && cfg.keysProxyToken)) {
+        throw new Error("EXA_API_KEY or KEYS_PROXY_URL + KEYS_PROXY_TOKEN is required for exa provider");
+      }
+      return createExaProvider(
+        cfg.exaApiKey,
+        15000,
+        cfg.keysProxyUrl && cfg.keysProxyToken
+          ? { url: cfg.keysProxyUrl, token: cfg.keysProxyToken }
+          : undefined
+      );
     case "duckduckgo":
       return createDuckDuckGoProvider();
   }

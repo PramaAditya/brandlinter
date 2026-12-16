@@ -9,19 +9,32 @@ function domainFromUrl(url: string): string {
   }
 }
 
-export function createExaProvider(apiKey: string, timeoutMs = 15000): SerpProvider {
+export interface ExaProxyConfig {
+  url: string;
+  token: string;
+}
+
+export function createExaProvider(
+  apiKey: string | undefined,
+  timeoutMs = 15000,
+  proxy?: ExaProxyConfig
+): SerpProvider {
   return {
     id: "exa",
     async search(query: string, limit = 10): Promise<SerpQueryResult> {
       try {
         return await withTimeout(async (signal) => {
-          const res = await fetch("https://api.exa.ai/search", {
+          const endpoint = proxy ? `${proxy.url}/exa/search` : "https://api.exa.ai/search";
+          const headers: Record<string, string> = { "Content-Type": "application/json" };
+          if (proxy) {
+            headers.authorization = `Bearer ${proxy.token}`;
+          } else {
+            headers["x-api-key"] = apiKey ?? "";
+          }
+          const res = await fetch(endpoint, {
             method: "POST",
             signal,
-            headers: {
-              "x-api-key": apiKey,
-              "Content-Type": "application/json",
-            },
+            headers,
             // Keyword mode, not neural: name-collision checks need pages that literally contain the
             // candidate token, and Exa's "auto"/neural mode happily returns semantic neighbours
             // (e.g. querying `"tabspan"` surfaced Stack Overflow answers about tab widths).
